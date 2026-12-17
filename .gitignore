@@ -1,0 +1,21 @@
+# Data files are too large for GitHub (about 90 MB each). Download them from Kaggle instead.
+data/raw/*.csv
+data/processed/*.csv
+
+# Database passwords and other secrets
+.env
+
+# Jupyter and Python clutter
+.ipynb_checkpoints/
+__pycache__/
+
+# Power BI temporary and lock files
+powerbi/~$*
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Old exploration notebook, kept locally only
+notebooks/main.ipynb
