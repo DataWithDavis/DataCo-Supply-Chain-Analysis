@@ -22,15 +22,15 @@ Python (Pandas, Matplotlib) → MySQL → Power BI → GitHub
 DataCo-Supply-Chain-Analysis/
 ├── data/
 │   ├── raw/                       # original Kaggle files (not uploaded to GitHub)
-│   └── processed/                 # supply_chain_clean.csv, made by 01_cleaning.ipynb
+│   └── processed/                 # supply_chain_clean.csv (from 01) and the 3 Power BI files (from 03)
 ├── notebooks/
 │   ├── 01_cleaning.ipynb          # raw data -> clean CSV (46 columns)
-│   └── 02_analysis.ipynb          # delivery, profit, customer and fraud analysis, charts, conclusions
+│   ├── 02_analysis.ipynb          # delivery, profit, customer and fraud analysis, charts, conclusions
+│   └── 03_powerbi_data.ipynb      # clean CSV -> small, ready-to-load files for Power BI (star schema)
 ├── sql/
 │   ├── 01_create_table.sql        # load the clean CSV, then split it into a star schema (fact + products + customers)
 │   └── 02_business_questions.sql  # 19 business questions in SQL (incl. CTEs and window functions)
 ├── powerbi/
-│   ├── prepare_powerbi_data.py    # clean CSV -> small, ready-to-load files for Power BI (star schema)
 │   ├── DataCo.pbip                # open this in Power BI Desktop
 │   ├── DataCo.SemanticModel/      # data model: tables, relationships, DAX measures
 │   └── DataCo.Report/             # the 3 report pages and the colour theme
@@ -45,7 +45,7 @@ DataCo-Supply-Chain-Analysis/
 3. Download the dataset from Kaggle into `data/raw/`.
 4. Run `notebooks/01_cleaning.ipynb`, then `notebooks/02_analysis.ipynb`.
 5. Optional: in MySQL, run `sql/01_create_table.sql` (change the file path in it first), then `sql/02_business_questions.sql`.
-6. Power BI: run `python powerbi/prepare_powerbi_data.py`, open `powerbi/DataCo.pbip` in Power BI Desktop, set the `CsvPath` parameter (Home → Transform data ▾ → Edit parameters) to your `data/processed/powerbi_data.csv`, then click **Refresh**.
+6. Power BI: run `notebooks/03_powerbi_data.ipynb`, open `powerbi/DataCo.pbip` in Power BI Desktop, set the `CsvPath` parameter (Home → Transform data ▾ → Edit parameters) to your `data/processed/powerbi_data.csv`, then click **Refresh**.
 
 ## Power BI dashboard
 Three pages, built on the same rules as the notebooks and the SQL (only real orders; months with complete data for trends; all orders for fraud). Every headline number matches the analysis below.
@@ -73,7 +73,7 @@ Every page has the same **Market** and **Year** filters, synced: a choice on one
 
 Power BI's automatic date tables are turned off, so all dates go through `Calendar`. 14 DAX measures, for example `Late % With New Promise`, which re-checks every item against the new 2- and 4-day promise.
 
-**Fast refresh:** the extra columns (top 10 product group, each customer's first order month, discount band order) and the dimension tables are made in Python before loading, so Power BI only reads three CSV files.
+**Fast refresh:** the extra columns (top 10 product group, each customer's first order month, discount band order) and the dimension tables are made in `notebooks/03_powerbi_data.ipynb` before loading, so Power BI only reads three CSV files.
 
 ## Data cleaning
 - Kept 35 of the 53 columns and gave them short `snake_case` names. Dropped columns that copy another column (for example, `Benefit per order` = `Order Profit Per Order`), hidden columns (email and password are all `XXXXXXXXX`), empty columns (`Product Description`) and personal details.

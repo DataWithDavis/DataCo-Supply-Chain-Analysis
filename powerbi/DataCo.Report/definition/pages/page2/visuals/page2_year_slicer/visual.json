@@ -2,8 +2,8 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "page2_year_slicer",
   "position": {
-    "x": 1074,
-    "y": 4,
+    "x": 1074.4216547671431,
+    "y": 0,
     "z": 9001,
     "height": 72,
     "width": 189.36598602991677
@@ -82,11 +82,11 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true,
     "syncGroup": {
       "groupName": "Year",
       "fieldChanges": true,
       "filterChanges": true
-    }
+    },
+    "drillFilterOtherVisuals": true
   }
 }

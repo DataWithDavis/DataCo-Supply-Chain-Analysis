@@ -20,10 +20,10 @@
                   {
                     "value": "DataCo Supply Chain - Overview",
                     "textStyle": {
-                      "fontSize": "20pt",
                       "fontWeight": "bold",
-                      "color": "#FFFFFF",
-                      "fontFamily": "Segoe UI Semibold"
+                      "fontFamily": "Segoe UI Semibold",
+                      "fontSize": "20pt",
+                      "color": "#ffffff"
                     }
                   }
                 ]

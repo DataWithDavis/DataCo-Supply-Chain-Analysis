@@ -18,5 +18,3 @@ Thumbs.db
 desktop.ini
 .DS_Store
 
-# Old exploration notebook, kept locally only
-notebooks/main.ipynb

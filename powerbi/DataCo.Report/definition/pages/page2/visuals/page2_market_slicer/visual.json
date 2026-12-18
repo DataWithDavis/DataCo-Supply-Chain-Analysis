@@ -2,8 +2,8 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "page2_market_slicer",
   "position": {
-    "x": 870,
-    "y": 4,
+    "x": 870.93270500063875,
+    "y": 0,
     "z": 9000,
     "height": 72,
     "width": 189.36598602991677
