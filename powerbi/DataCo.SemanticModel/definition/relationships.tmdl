@@ -1,0 +1,12 @@
+relationship SupplyChain_order_day_Calendar
+	fromColumn: SupplyChain.order_day
+	toColumn: Calendar.Date
+
+relationship SupplyChain_product_id_Products
+	fromColumn: SupplyChain.product_id
+	toColumn: Products.product_id
+
+relationship SupplyChain_customer_id_Customers
+	fromColumn: SupplyChain.customer_id
+	toColumn: Customers.customer_id
+

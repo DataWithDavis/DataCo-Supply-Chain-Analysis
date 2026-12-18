@@ -6,7 +6,10 @@
 CREATE DATABASE IF NOT EXISTS dataco;
 USE dataco;
 
+-- Drop the fact table first: it points to products and customers.
 DROP TABLE IF EXISTS supply_chain;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS customers;
 
 -- One row = one item in an order
 CREATE TABLE supply_chain (
@@ -71,3 +74,41 @@ IGNORE 1 LINES;
 
 -- Check: should return 180519
 SELECT COUNT(*) AS total_rows FROM supply_chain;
+
+
+-- ------------------------------------------------------------
+-- Star schema: move product and customer details into their own tables.
+-- Each product and each customer has exactly one name, category, segment, etc.,
+-- so keeping them on every order item only repeats them 180,519 times.
+-- supply_chain stays the fact table: one row per order item, with product_id and customer_id as keys.
+-- ------------------------------------------------------------
+
+CREATE TABLE products AS
+SELECT DISTINCT product_id, product_name, product_price, category_id, category_name, department_id, department_name
+FROM supply_chain;
+
+CREATE TABLE customers AS
+SELECT DISTINCT customer_id, customer_segment, customer_city, customer_state, customer_country
+FROM supply_chain;
+
+ALTER TABLE products  ADD PRIMARY KEY (product_id);
+ALTER TABLE customers ADD PRIMARY KEY (customer_id);
+
+ALTER TABLE supply_chain
+    DROP COLUMN product_name,
+    DROP COLUMN product_price,
+    DROP COLUMN category_id,
+    DROP COLUMN category_name,
+    DROP COLUMN department_id,
+    DROP COLUMN department_name,
+    DROP COLUMN customer_segment,
+    DROP COLUMN customer_city,
+    DROP COLUMN customer_state,
+    DROP COLUMN customer_country,
+    ADD CONSTRAINT fk_items_product  FOREIGN KEY (product_id)  REFERENCES products (product_id),
+    ADD CONSTRAINT fk_items_customer FOREIGN KEY (customer_id) REFERENCES customers (customer_id);
+
+-- Check: should return 118 and 20652
+SELECT
+    (SELECT COUNT(*) FROM products)  AS products,
+    (SELECT COUNT(*) FROM customers) AS customers;

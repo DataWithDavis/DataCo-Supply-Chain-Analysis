@@ -1,0 +1,33 @@
+table Customers
+	lineageTag: 855f7549-c055-4c5d-94ce-50e15ef1b41c
+
+	column customer_id
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: 5c47768f-1f8f-4d3e-a282-79006a1579b3
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column customer_segment
+		dataType: string
+		lineageTag: 140f7368-45b8-42ec-a684-4fd5c9307efe
+		summarizeBy: none
+		sourceColumn: customer_segment
+
+	column first_order_ym
+		dataType: string
+		lineageTag: b1f3f979-cae7-4a0f-b16c-bcc2cc1fa9d7
+		summarizeBy: none
+		sourceColumn: first_order_ym
+
+	partition Customers = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.Replace(CsvPath, "powerbi_data.csv", "customers.csv")), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"customer_id", Int64.Type}, {"customer_segment", type text}, {"first_order_ym", type text}}, "en-US")
+				in
+				    Typed
+

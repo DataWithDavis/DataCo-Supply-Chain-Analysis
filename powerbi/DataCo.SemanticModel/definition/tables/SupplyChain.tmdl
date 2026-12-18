@@ -1,0 +1,251 @@
+table SupplyChain
+	lineageTag: 6f1a520a-a119-4c87-9752-08f845f3a28a
+
+	measure 'Total Sales' = CALCULATE(SUM(SupplyChain[net_sales]), SupplyChain[is_valid_order] = 1)
+		formatString: \$#,0
+		lineageTag: cbc19e9d-efc4-4981-b62d-b320b6670826
+
+	measure 'Total Profit' = CALCULATE(SUM(SupplyChain[profit]), SupplyChain[is_valid_order] = 1)
+		formatString: \$#,0
+		lineageTag: adcdfd8a-2586-4f03-aae8-4b67bcaf5b14
+
+	measure 'Profit Margin %' = DIVIDE([Total Profit], [Total Sales])
+		formatString: 0.0%
+		lineageTag: 1e0b7429-068c-4d47-ac6f-5a4d33b320a0
+
+	measure 'Late Delivery %' = CALCULATE(AVERAGE(SupplyChain[is_late]), SupplyChain[is_valid_order] = 1)
+		formatString: 0.0%
+		lineageTag: 60abd107-549d-4e63-927d-ae0487f804aa
+
+	measure 'Late % With New Promise' = CALCULATE(AVERAGEX(SupplyChain, IF(SupplyChain[days_real] > SWITCH(SupplyChain[shipping_mode], "First Class", 2, "Second Class", 4, SupplyChain[days_scheduled]), 1, 0)), SupplyChain[is_valid_order] = 1)
+		formatString: 0.0%
+		lineageTag: 59fab008-6956-4bd6-b0de-df0da6f0f2c8
+
+	measure Orders = CALCULATE(DISTINCTCOUNT(SupplyChain[order_id]), SupplyChain[is_valid_order] = 1)
+		formatString: #,0
+		lineageTag: c5c344b3-00e1-4ea6-bb20-e515e3b9a0a4
+
+	measure Customers = CALCULATE(DISTINCTCOUNT(SupplyChain[customer_id]), SupplyChain[is_valid_order] = 1, SupplyChain[is_complete_period] = 1)
+		formatString: #,0
+		lineageTag: 7f9f13e6-dd8a-45d8-8137-a3400ee2489c
+
+	measure 'Avg Promised Days' = CALCULATE(AVERAGE(SupplyChain[days_scheduled]), SupplyChain[is_valid_order] = 1)
+		formatString: 0.0
+		lineageTag: ba530f01-a9a6-41b1-894d-6fd2d33b65dc
+
+	measure 'Avg Actual Days' = CALCULATE(AVERAGE(SupplyChain[days_real]), SupplyChain[is_valid_order] = 1)
+		formatString: 0.0
+		lineageTag: cd5b9848-52fe-4845-bda2-ec8727e758c0
+
+	measure 'Sales (Complete Months)' = CALCULATE([Total Sales], SupplyChain[is_complete_period] = 1)
+		formatString: \$#,0
+		lineageTag: 891caf58-a096-4970-94db-cddc1c683d22
+
+	measure 'Late % (Complete Months)' = CALCULATE([Late Delivery %], SupplyChain[is_complete_period] = 1)
+		formatString: 0.0%
+		lineageTag: 83269bfe-e4b3-4fb3-81d3-17937deaa3be
+
+	measure 'New Customers' = CALCULATE(DISTINCTCOUNT(SupplyChain[customer_id]), FILTER(SupplyChain, RELATED(Customers[first_order_ym]) = SupplyChain[order_year_month]), SupplyChain[is_valid_order] = 1, SupplyChain[is_complete_period] = 1)
+		formatString: #,0
+		lineageTag: eb716cc2-a59d-4133-834b-d62325f0d381
+
+	measure 'Suspected Fraud %' = DIVIDE(CALCULATE(COUNTROWS(SupplyChain), SupplyChain[order_status] = "SUSPECTED_FRAUD") + 0, COUNTROWS(SupplyChain))
+		formatString: 0.0%
+		lineageTag: 38dc1983-7c44-4f51-9003-41c81f28b14c
+
+	measure 'Suspected Fraud Sales' = CALCULATE(SUM(SupplyChain[net_sales]), SupplyChain[order_status] = "SUSPECTED_FRAUD")
+		formatString: \$#,0
+		lineageTag: abad8efb-689b-4714-9c72-1031f97b225b
+
+	column payment_type
+		dataType: string
+		lineageTag: f5a959ca-2006-4a51-9636-cbcc9c4b765c
+		summarizeBy: none
+		sourceColumn: payment_type
+
+	column days_real
+		dataType: int64
+		lineageTag: 17ca16db-8b83-4227-b3f8-21394fbaf106
+		summarizeBy: sum
+		sourceColumn: days_real
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_scheduled
+		dataType: int64
+		lineageTag: 7a7462bd-959d-4f90-b5a9-79603260c0be
+		summarizeBy: sum
+		sourceColumn: days_scheduled
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_late
+		dataType: int64
+		lineageTag: 5d0114ca-f164-423a-b14a-4f7da55b32f2
+		summarizeBy: sum
+		sourceColumn: is_late
+
+		annotation SummarizationSetBy = Automatic
+
+	column customer_id
+		dataType: int64
+		isHidden
+		lineageTag: 80c00ecd-f45e-42b9-b873-2cabd3380b41
+		summarizeBy: none
+		sourceColumn: customer_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column market
+		dataType: string
+		lineageTag: dfaaccff-4f3b-4b83-abf3-c3cac19d0580
+		summarizeBy: none
+		sourceColumn: market
+
+	column order_region
+		dataType: string
+		lineageTag: fc050d48-6165-4e5d-b2a6-a931183ec3c1
+		summarizeBy: none
+		sourceColumn: order_region
+
+	column order_country
+		dataType: string
+		lineageTag: 6ed97bda-c276-40d7-8245-6c3b729a0f49
+		summarizeBy: none
+		sourceColumn: order_country
+
+	column order_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: bf0a3a73-1078-4c9f-be9a-5a3b9b6a6ce8
+		summarizeBy: none
+		sourceColumn: order_date
+
+	column order_id
+		dataType: int64
+		lineageTag: 72bacd35-dc70-4db3-8fe1-48a36840f570
+		summarizeBy: none
+		sourceColumn: order_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column discount_band
+		dataType: string
+		lineageTag: 6829ea5c-31cf-49f5-9cc8-bebddd3fd62f
+		summarizeBy: none
+		sourceColumn: discount_band
+		sortByColumn: discount_order
+
+	column quantity
+		dataType: int64
+		lineageTag: b60c2f7a-b98b-4d3e-954f-bf811d09aeca
+		summarizeBy: sum
+		sourceColumn: quantity
+
+	column net_sales
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 4f40a63f-3264-4722-b196-bdd06ec5d8ea
+		summarizeBy: sum
+		sourceColumn: net_sales
+
+	column profit
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 898fc495-ce3b-4c3c-93e3-c00d5f8f9c7e
+		summarizeBy: sum
+		sourceColumn: profit
+
+	column order_status
+		dataType: string
+		lineageTag: c1af4883-73dc-4c2f-b6ac-99ee3cb80589
+		summarizeBy: none
+		sourceColumn: order_status
+
+	column shipping_mode
+		dataType: string
+		lineageTag: 3d5c3222-beee-4b70-aafe-32b673111526
+		summarizeBy: none
+		sourceColumn: shipping_mode
+
+	column delay_days
+		dataType: int64
+		lineageTag: 4b3b555d-6044-4cc3-90e4-01f664923a54
+		summarizeBy: sum
+		sourceColumn: delay_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_year
+		dataType: int64
+		formatString: 0
+		lineageTag: 6b9a845b-8b59-4bc4-980b-6b95b5267341
+		summarizeBy: sum
+		sourceColumn: order_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_year_month
+		dataType: string
+		lineageTag: e8e3f272-0584-4f24-83b5-3c2f25965e1a
+		summarizeBy: none
+		sourceColumn: order_year_month
+
+	column is_loss
+		dataType: int64
+		lineageTag: 471274dd-595e-4b49-9c7d-0ffd4fc0cb71
+		summarizeBy: sum
+		sourceColumn: is_loss
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_complete_period
+		dataType: int64
+		lineageTag: 729aa3da-027a-4e12-bdf3-7742124f6b5e
+		summarizeBy: sum
+		sourceColumn: is_complete_period
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_valid_order
+		dataType: int64
+		lineageTag: 4fe01247-0497-47dc-90e8-ff6582892b41
+		summarizeBy: sum
+		sourceColumn: is_valid_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column discount_order
+		dataType: int64
+		lineageTag: cbce1895-f43d-40c4-aa40-bb537dde1b85
+		summarizeBy: sum
+		sourceColumn: discount_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column order_day
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 75a72b54-b7d5-4983-9fee-71b9e7de03f4
+		summarizeBy: none
+		sourceColumn: order_day
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column product_id
+		dataType: int64
+		isHidden
+		lineageTag: 239e4dd6-d559-4376-af6a-769fbe47c78f
+		summarizeBy: none
+		sourceColumn: product_id
+
+	partition SupplyChain = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(CsvPath), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"payment_type", type text}, {"days_real", Int64.Type}, {"days_scheduled", Int64.Type}, {"is_late", Int64.Type}, {"customer_id", Int64.Type}, {"market", type text}, {"order_region", type text}, {"order_country", type text}, {"order_date", type datetime}, {"order_id", Int64.Type}, {"discount_band", type text}, {"quantity", Int64.Type}, {"net_sales", type number}, {"profit", type number}, {"order_status", type text}, {"shipping_mode", type text}, {"delay_days", Int64.Type}, {"order_year", Int64.Type}, {"order_year_month", type text}, {"is_loss", Int64.Type}, {"is_complete_period", Int64.Type}, {"is_valid_order", Int64.Type}, {"discount_order", Int64.Type}, {"order_day", type date}, {"product_id", Int64.Type}}, "en-US")
+				in
+				    Typed
+

@@ -98,26 +98,29 @@ WHERE is_valid_order = 1;
 
 -- Q8. Which products lose money overall?
 -- Add up ALL the profit of each product, not only the loss-making items.
+-- Product names live in the products table, so join it on product_id.
 SELECT
-    product_name,
-    ROUND(SUM(net_sales), 0) AS sales,
-    ROUND(SUM(profit), 0)    AS profit
-FROM supply_chain
-WHERE is_valid_order = 1
-GROUP BY product_name
-HAVING SUM(profit) < 0
+    p.product_name,
+    ROUND(SUM(s.net_sales), 0) AS sales,
+    ROUND(SUM(s.profit), 0)    AS profit
+FROM supply_chain AS s
+JOIN products     AS p ON p.product_id = s.product_id
+WHERE s.is_valid_order = 1
+GROUP BY p.product_name
+HAVING SUM(s.profit) < 0
 ORDER BY profit;
 
 
 -- Q9. Profit and margin by category (lowest margin first)
 SELECT
-    category_name,
-    ROUND(SUM(net_sales), 0)                        AS sales,
-    ROUND(SUM(profit), 0)                           AS profit,
-    ROUND(SUM(profit) / SUM(net_sales) * 100, 1)    AS margin_percent
-FROM supply_chain
-WHERE is_valid_order = 1
-GROUP BY category_name
+    p.category_name,
+    ROUND(SUM(s.net_sales), 0)                          AS sales,
+    ROUND(SUM(s.profit), 0)                             AS profit,
+    ROUND(SUM(s.profit) / SUM(s.net_sales) * 100, 1)    AS margin_percent
+FROM supply_chain AS s
+JOIN products     AS p ON p.product_id = s.product_id
+WHERE s.is_valid_order = 1
+GROUP BY p.category_name
 ORDER BY margin_percent;
 
 
@@ -177,12 +180,13 @@ ORDER BY order_year_month;
 -- SUM(profit) OVER () = the total of the whole column, written next to every row.
 WITH product_profit AS (
     SELECT
-        product_name,
-        SUM(net_sales) AS sales,
-        SUM(profit)    AS profit
-    FROM supply_chain
-    WHERE is_valid_order = 1
-    GROUP BY product_name
+        p.product_name,
+        SUM(s.net_sales) AS sales,
+        SUM(s.profit)    AS profit
+    FROM supply_chain AS s
+    JOIN products     AS p ON p.product_id = s.product_id
+    WHERE s.is_valid_order = 1
+    GROUP BY p.product_name
 )
 SELECT
     product_name,
@@ -217,12 +221,13 @@ ORDER BY order_year_month;
 -- RANK() numbers the products 1, 2, 3 ... inside each category (PARTITION BY).
 WITH product_sales AS (
     SELECT
-        category_name,
-        product_name,
-        SUM(net_sales) AS sales
-    FROM supply_chain
-    WHERE is_valid_order = 1
-    GROUP BY category_name, product_name
+        p.category_name,
+        p.product_name,
+        SUM(s.net_sales) AS sales
+    FROM supply_chain AS s
+    JOIN products     AS p ON p.product_id = s.product_id
+    WHERE s.is_valid_order = 1
+    GROUP BY p.category_name, p.product_name
 ),
 ranked AS (
     SELECT
@@ -284,3 +289,33 @@ SELECT
 FROM customer_orders
 GROUP BY order_band
 ORDER BY MIN(orders);
+
+
+-- Q19. Do late deliveries make customers buy less again?
+-- LEAD() looks at the next row in the window: here, the same customer's next order.
+-- Orders from the last 90 days are left out, because we cannot see yet whether those customers came back.
+WITH orders AS (
+    SELECT
+        order_id,
+        MIN(customer_id) AS customer_id,
+        MIN(order_date)  AS order_date,
+        MAX(is_late)     AS is_late
+    FROM supply_chain
+    WHERE is_valid_order = 1
+      AND is_complete_period = 1
+    GROUP BY order_id
+),
+with_next_order AS (
+    SELECT
+        *,
+        LEAD(order_date) OVER (PARTITION BY customer_id ORDER BY order_date) AS next_order_date
+    FROM orders
+)
+SELECT
+    CASE WHEN is_late = 1 THEN 'Late' ELSE 'On time' END                    AS delivery,
+    COUNT(*)                                                                AS orders,
+    ROUND(AVG(CASE WHEN TIMESTAMPDIFF(DAY, order_date, next_order_date) <= 90
+                   THEN 1 ELSE 0 END) * 100, 1)                             AS ordered_again_within_90_days_percent
+FROM with_next_order
+WHERE order_date <= (SELECT MAX(order_date) FROM orders) - INTERVAL 90 DAY
+GROUP BY is_late;

@@ -1,13 +1,10 @@
 # DataCo Supply Chain – Delivery & Profitability Analysis
 
-> The Python and SQL analysis is complete. The Power BI dashboard is still in progress.
-
 ## Executive summary
-- **57.3% of deliveries are late because First and Second Class promise 1 and 2 days but take 2 and 4.** Promising realistic times would cut late deliveries to 34.1%, about 40% fewer.
-- **Lateness is the same in every market, region and segment**, so regional fixes would not help.
-- **10 products bring almost 90% of the $3.81M profit.** Only 2 of 118 products lose money overall.
-- **New customers have almost stopped coming.** 96% of 2017 sales came from returning customers.
-- **All $0.74M of suspected fraud was paid by bank transfer.**
+- **57.3% of deliveries are late because First and Second Class promise 1 and 2 days but take 2 and 4.** Promising realistic times would cut late deliveries to 34.1%, about 4,600 fewer late orders a year, at almost no cost.
+- **Lateness costs nothing we can measure.** It is the same in every market, region and segment, and late orders bring the same profit and the same repeat orders as on-time ones. So an expensive delivery fix is not justified.
+- **10 products bring almost 90% of the $3.81M profit**, about $1.2M a year. Only 2 of 118 products lose money overall.
+- **Three patterns that look like findings come from how the dataset was made:** all suspected fraud is bank transfer because each order status belongs to one payment type, new customers "stop" because the data uses a fixed group of customers until October 2017, and the markets sell in turns (in 26 of 37 months only one market has orders).
 
 ## Business problem
 More than half of DataCo's orders are delivered late. This project finds **where and why deliveries are delayed**, checks **where the business makes and loses money**, looks at **customers** and **suspected-fraud orders**, and gives **clear recommendations** to the business.
@@ -30,9 +27,13 @@ DataCo-Supply-Chain-Analysis/
 │   ├── 01_cleaning.ipynb          # raw data -> clean CSV (46 columns)
 │   └── 02_analysis.ipynb          # delivery, profit, customer and fraud analysis, charts, conclusions
 ├── sql/
-│   ├── 01_create_table.sql        # create the MySQL table and load the clean CSV
-│   └── 02_business_questions.sql  # 18 business questions in SQL (incl. CTEs and window functions)
-├── powerbi/                       # Power BI dashboard (.pbix), in progress
+│   ├── 01_create_table.sql        # load the clean CSV, then split it into a star schema (fact + products + customers)
+│   └── 02_business_questions.sql  # 19 business questions in SQL (incl. CTEs and window functions)
+├── powerbi/
+│   ├── prepare_powerbi_data.py    # clean CSV -> small, ready-to-load files for Power BI (star schema)
+│   ├── DataCo.pbip                # open this in Power BI Desktop
+│   ├── DataCo.SemanticModel/      # data model: tables, relationships, DAX measures
+│   └── DataCo.Report/             # the 3 report pages and the colour theme
 ├── images/                        # charts used in this README
 ├── requirements.txt
 └── README.md
@@ -44,6 +45,35 @@ DataCo-Supply-Chain-Analysis/
 3. Download the dataset from Kaggle into `data/raw/`.
 4. Run `notebooks/01_cleaning.ipynb`, then `notebooks/02_analysis.ipynb`.
 5. Optional: in MySQL, run `sql/01_create_table.sql` (change the file path in it first), then `sql/02_business_questions.sql`.
+6. Power BI: run `python powerbi/prepare_powerbi_data.py`, open `powerbi/DataCo.pbip` in Power BI Desktop, set the `CsvPath` parameter (Home → Transform data ▾ → Edit parameters) to your `data/processed/powerbi_data.csv`, then click **Refresh**.
+
+## Power BI dashboard
+Three pages, built on the same rules as the notebooks and the SQL (only real orders; months with complete data for trends; all orders for fraud). Every headline number matches the analysis below.
+
+| Page | What it shows |
+|---|---|
+| **Overview** | Sales, profit, margin, late %, orders; monthly sales; late % by shipping mode; top 10 products vs the rest |
+| **Deliveries** | Late % today vs with realistic promises; promised vs actual days by shipping mode; late % by market and by month |
+| **Customers & Fraud** | Customers, new customers per month, suspected fraud by payment type, margin by discount band |
+
+Every page has the same **Market** and **Year** filters, synced: a choice on one page applies to all three.
+
+![Dashboard - Overview](images/dashboard_overview.png)
+![Dashboard - Deliveries](images/dashboard_deliveries.png)
+![Dashboard - Customers and fraud](images/dashboard_customers.png)
+
+**Data model (star schema):**
+
+| Table | Type | One row per | Joined on |
+|---|---|---|---|
+| `SupplyChain` | fact | order item (180,519) | - |
+| `Products` | dimension | product (118) | `product_id` |
+| `Customers` | dimension | customer (20,652) | `customer_id` |
+| `Calendar` | date dimension | day, Jan 2015 - Jan 2018 | `order_day` |
+
+Power BI's automatic date tables are turned off, so all dates go through `Calendar`. 14 DAX measures, for example `Late % With New Promise`, which re-checks every item against the new 2- and 4-day promise.
+
+**Fast refresh:** the extra columns (top 10 product group, each customer's first order month, discount band order) and the dimension tables are made in Python before loading, so Power BI only reads three CSV files.
 
 ## Data cleaning
 - Kept 35 of the 53 columns and gave them short `snake_case` names. Dropped columns that copy another column (for example, `Benefit per order` = `Order Profit Per Order`), hidden columns (email and password are all `XXXXXXXXX`), empty columns (`Product Description`) and personal details.
@@ -70,8 +100,10 @@ DataCo-Supply-Chain-Analysis/
 ![Promised vs actual days](images/promised_vs_actual_days.png)
 
 - Every market is 57–58% late, every region 52–60%, and every customer segment about 57%.
+- **But the markets do not sell at the same time.** In 26 of the 37 months only one market has orders (LATAM first, then Europe, Pacific Asia, USCA and Africa); all five overlap only from August 2016 to January 2017. So a market comparison is partly a comparison of time periods. The delivery conclusion still holds because the late rate is also flat over time, but market-by-year results should not be used.
 - The late rate stayed between 55% and 59% every month from 2015 to 2017.
-- If First Class promised 2 days and Second Class 4 days, **late deliveries would fall from 57.3% to 34.1%** (both numbers use the same rule: late = took more days than promised).
+- If First Class promised 2 days and Second Class 4 days, **late deliveries would fall from 57.3% to 34.1%**, about 4,600 fewer late orders a year (both numbers use the same rule: late = took more days than promised).
+- **Late deliveries do not make customers leave.** 33.0% of on-time orders and 32.9% of late orders are followed by another order within 90 days. Customers whose first order was late come back as often (95.3%) as those whose first order was on time (94.8%).
 
 ![Late deliveries by market](images/late_by_market.png)
 ![Late deliveries per month](images/late_by_month.png)
@@ -96,21 +128,20 @@ DataCo-Supply-Chain-Analysis/
 ### Orders and customers
 - 62,897 orders with 2.7 items each. Every order ships with one mode, so the late rate per order is the same 57.3% as per item.
 - 12,296 customers placed 4.5 orders each on average, and only 5.3% bought once. Customers with 4+ orders bring 82% of sales.
-- **New customers have almost stopped**: from about 1,600 a month in early 2015 to 14 in September 2017. In 2017, 96% of sales came from returning customers. Sales are flat only because existing customers keep buying.
+- New customers fall from about 1,600 a month in early 2015 to 14 in September 2017, and 96% of 2017 sales came from returning customers.
+- **But this is probably how the dataset was made, not the market.** Until September 2017 only 1–2% of orders come from new customers; from October 2017 it jumps to 96–100%. Customers 1 to about 12,400 buy all through 2015–2017, and every higher customer number first appears in October 2017. It looks like a fixed group of customers followed by a change in recording.
 
 ![New customers per month](images/new_customers_per_month.png)
 
 ### Suspected fraud
-- 1,488 orders (4,062 items, $0.74M) are flagged as suspected fraud.
-- **All of them were paid by bank transfer**: 8.1% of transfer items are flagged, and 0% of cash, debit or other payments. The rate is about the same in every market.
+- 1,488 orders (4,062 items, $0.74M) are flagged as suspected fraud, all paid by bank transfer (8.1% of transfer items, 0% of other payments).
+- **This is a rule of the dataset, not a fraud pattern.** Every order status belongs to exactly one payment type: CLOSED is always cash, COMPLETE and ON_HOLD always debit, and CANCELED, PENDING, PROCESSING and SUSPECTED_FRAUD always bank transfer. A cash or debit order cannot be flagged at all, so this should not be used to set payment checks.
 
 ![Suspected fraud by payment type](images/fraud_by_payment.png)
 
 ## Recommendations
-1. **Change the First and Second Class promise to 2 and 4 days**, or fix whatever makes those modes slower than promised. This would cut late deliveries by about 40%.
-2. **Do not spend on regional fixes.** Lateness is the same in every market and region.
-3. **Protect the top 10 products** (stock, supply, pricing). They earn almost 90% of the profit. Review the price of the two SOLE ellipticals and of Strength Training, the only places that lose money or barely make any.
-4. **Check how item cost is recorded before acting on losses.** 1 in 5 items loses money at random, sometimes more than its own price. Cutting products or discounts will not fix that.
-5. **Invest in winning new customers.** Almost no new customers arrived in 2017, so losing a few big repeat customers would show straight away in sales.
-6. **Add extra checks to bank-transfer payments.** All suspected fraud comes from this one payment type.
-7. **Check the data from October 2017 onward with the data owner.** Orders suddenly have only one item each, which looks like a change in how the data was recorded.
+1. **Promise what the shipping modes really deliver: 2 days for First Class, 4 for Second Class.** Late deliveries fall from 57% to 34%, about 4,600 fewer late orders a year, for the cost of changing the promise. Do not pay for faster shipping or regional fixes: lateness is the same everywhere and does not lower profit or repeat orders.
+2. **Protect the top 10 products.** They earn about $1.2M of the $1.26M profit a year, so every 1% of their sales lost costs about $12,000 profit a year. Keep them in stock and watch their prices first.
+3. **Fix how item cost is recorded before acting on losses.** About $1.26M a year is booked as losses on single items, spread at random across products, markets and discounts. Until the cost data is right, cutting products or discounts would be guesswork.
+
+**Raise with the data owner:** from October 2017 every order has one item and almost every order has a new customer number, each order status is tied to one payment type, and the markets sell in turns instead of at the same time. These look like changes in how the data was recorded or generated, and they decide whether the customer and fraud results can be used.

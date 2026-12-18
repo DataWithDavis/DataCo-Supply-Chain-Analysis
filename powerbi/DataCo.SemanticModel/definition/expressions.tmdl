@@ -1,0 +1,5 @@
+expression CsvPath = "C:\Users\ASUS\OneDrive\Desktop\data analytics\DataCo-Supply-Chain-Analysis\data\processed\powerbi_data.csv" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 72ec333b-6715-4c15-81d5-adc7058bf88e
+
+	annotation PBI_ResultType = Text
+

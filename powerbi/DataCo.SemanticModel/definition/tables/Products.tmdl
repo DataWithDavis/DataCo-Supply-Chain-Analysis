@@ -1,0 +1,39 @@
+table Products
+	lineageTag: 24d0ed2f-2580-4267-a736-d1c2aa178df1
+
+	column product_id
+		dataType: int64
+		isHidden
+		isKey
+		lineageTag: ec2c872d-bc72-4a4c-8917-ce45f7c68b28
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column product_name
+		dataType: string
+		lineageTag: 6a54a5ac-f5f3-4ca2-888a-2946bcc5b747
+		summarizeBy: none
+		sourceColumn: product_name
+
+	column category_name
+		dataType: string
+		lineageTag: 3ac3efd7-f16a-4a0d-b58d-51210d42e851
+		summarizeBy: none
+		sourceColumn: category_name
+
+	column product_group
+		dataType: string
+		lineageTag: dd64bd4a-0fb1-49f3-b034-af750f1c022b
+		summarizeBy: none
+		sourceColumn: product_group
+
+	partition Products = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.Replace(CsvPath, "powerbi_data.csv", "products.csv")), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"product_id", Int64.Type}, {"product_name", type text}, {"category_name", type text}, {"product_group", type text}}, "en-US")
+				in
+				    Typed
+
